@@ -33,6 +33,14 @@ const MAX_LISTED_PATHS = 30;    // paths shown when a history entry is opened
 
 // ---------- state ----------
 const projectId = decodeURIComponent(location.pathname.split('/')[2] ?? '');
+/** A share link carries the password in its #fragment. Take it out of the address bar and keep it here. */
+const linkPassword = takeLinkPassword();
+function takeLinkPassword(): string {
+  const m = /^#pw=(.+)$/.exec(location.hash);
+  if (!m) return '';
+  window.history.replaceState(null, '', location.pathname + location.search);   // the password should not sit in the address bar, where it gets copied or shared by accident
+  try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+}
 let user: User | null = null;
 let info: ProjectInfo;
 let access: Access;
@@ -1075,24 +1083,32 @@ $<HTMLInputElement>('upload-input').onchange = async (e) => {
 };
 $('collapse-all').onclick = () => { closed = dirPaths(nodes); selDir = ''; renderTree(); };
 
-// share: url + password + a ready-made prompt for an AI agent
+// share: one link that carries the password in its #fragment, plus a ready-made prompt for an AI agent
 const share = { mode: 'rw' as Mode, pw: { rw: '', ro: '' }, origin: location.origin };   // origin: PUBLIC_DOMAIN when the server has one
+const shareUrl = () => `${share.origin}/p/${info.id}`;
+/** The password travels in the fragment, not in a query string: the fragment never reaches the server or its logs. */
+const shareLink = () => `${shareUrl()}#pw=${share.pw[share.mode]}`;
 function fillShare() {
   $('sh-rw').classList.toggle('on', share.mode === 'rw');
   $('sh-ro').classList.toggle('on', share.mode === 'ro');
-  $('sh-desc').textContent = share.mode === 'rw' ? 'Can read and change files.' : 'Can read. Can’t change anything.';
-  $<HTMLTextAreaElement>('sh-url').value = `${share.origin}/p/${info.id}`;
-  $<HTMLInputElement>('sh-pw').value = share.pw[share.mode];
+  $('sh-desc').textContent = share.mode === 'rw' ? 'Anyone with this link can read and change files.' : 'Anyone with this link can read. Can’t change anything.';
+  $('sh-url').textContent = shareUrl();
+  $('sh-pw').textContent = `#pw=${share.pw[share.mode]}`;
   $<HTMLTextAreaElement>('sh-prompt').value = sharePrompt({ origin: share.origin, projectId: info.id, mode: share.mode, password: share.pw[share.mode] });
   fitBoxes();
 }
-/** Grow the read-only boxes to show all their text (measured only while the dialog is open). */
+/** Grow the read-only prompt box to show all its text (measured only while the dialog is open). */
 function fitBoxes() {
-  for (const id of ['sh-url', 'sh-prompt']) {
-    const box = $<HTMLTextAreaElement>(id);
-    box.style.height = 'auto';
-    if (box.scrollHeight) box.style.height = `${box.scrollHeight + 2}px`;
-  }
+  const box = $<HTMLTextAreaElement>('sh-prompt');
+  box.style.height = 'auto';
+  if (box.scrollHeight) box.style.height = `${box.scrollHeight + 2}px`;
+}
+/** Say under the share link what exactly was copied, so the three copy targets cannot be confused. */
+let copiedTimer = 0;
+function sayCopied(msg: string) {
+  $('sh-copied').textContent = msg;
+  clearTimeout(copiedTimer);
+  copiedTimer = window.setTimeout(() => ($('sh-copied').textContent = ''), 2500);
 }
 $('share-btn').onclick = async () => {
   try {
@@ -1104,8 +1120,9 @@ $('share-btn').onclick = async () => {
 };
 $('sh-rw').onclick = () => { share.mode = 'rw'; fillShare(); };
 $('sh-ro').onclick = () => { share.mode = 'ro'; fillShare(); };
-$('sh-url-copy').onclick = () => copy(`${share.origin}/p/${info.id}`, $('sh-url-copy'));
-$('sh-pw-copy').onclick = () => copy(share.pw[share.mode], $('sh-pw-copy'));
+$('sh-url').onclick = () => { copy(shareUrl()); sayCopied('URL copied — without the password.'); };                        // the URL without the password
+$('sh-pw').onclick = () => { copy(share.pw[share.mode]); sayCopied('Password copied.'); };                                // only the password, without the #pw=
+$('sh-copy').onclick = () => { copy(shareLink()); sayCopied('Link copied — password included.'); };                       // the whole link, password included
 $('sh-prompt-copy').onclick = () => copy($<HTMLTextAreaElement>('sh-prompt').value, $('sh-prompt-copy'));
 $('sh-new').onclick = async () => {
   if (!confirm(`Create a new "${share.mode === 'rw' ? 'can edit' : 'can view'}" password? The old one stops working.`)) return;
@@ -1153,6 +1170,15 @@ function openGate(message?: string) {
   d.showModal();
   $<HTMLInputElement>('gate-pw').focus();
 }
+/** The password from a share link opens the project without the gate dialog. The password is tried once. */
+let linkPw = linkPassword;
+async function gateFromLink() {
+  if (!linkPw) { openGate(); return; }
+  const pw = linkPw;
+  linkPw = '';                                        // used up: a second failure asks the person instead
+  try { await projectsApi.openGate(projectId, pw); } catch { openGate('This link’s password no longer works. Enter the password you were given.'); return; }
+  await boot();
+}
 async function submitGate() {
   const btn = $<HTMLButtonElement>('gate-go');
   btn.disabled = true;
@@ -1184,7 +1210,7 @@ async function boot() {
     info = r.project;
     access = r.access;
   } catch (e) {
-    if (lostAccess(e)) { openGate(); return; }
+    if (lostAccess(e)) { await gateFromLink(); return; }
     showFatal(explain(e));
     return;
   }
@@ -1202,7 +1228,7 @@ async function boot() {
     else await reconcileCurrent();
     if (askedDiff) await openDiff(askedDiff.seq, askedDiff.path);
   } catch (e) {
-    if (lostAccess(e)) openGate(); else showFatal(explain(e));
+    if (lostAccess(e)) await gateFromLink(); else showFatal(explain(e));
   }
 }
 

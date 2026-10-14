@@ -38,7 +38,7 @@ describe('sharePrompt', () => {
     expect(t).toContain('Authorization: Bearer rw_SECRET');
     expect(t).toContain('Step 3.');
     expect(t).toContain('so only change what the task needs');
-    expect(t).toContain('(For humans) Project page: https://mdh.example.com/p/0197-abc');
+    expect(t).toContain('(For humans) Project page: https://mdh.example.com/p/0197-abc#pw=rw_SECRET');
   });
   it('a view-only prompt says it is read only and does not invite changes', () => {
     const t = sharePrompt({ ...base, mode: 'ro', password: 'ro_SECRET' });
@@ -46,7 +46,7 @@ describe('sharePrompt', () => {
     expect(t).not.toContain('only change what the task needs');
     expect(t).toContain('Bearer ro_SECRET');
   });
-  it('mentions the password only where it is needed (once, in the header line)', () => {
-    expect(sharePrompt({ ...base, mode: 'rw' }).split('rw_SECRET').length - 1).toBe(1);
+  it('mentions the password only where it is needed: the header line and the human link', () => {
+    expect(sharePrompt({ ...base, mode: 'rw' }).split('rw_SECRET').length - 1).toBe(2);
   });
 });

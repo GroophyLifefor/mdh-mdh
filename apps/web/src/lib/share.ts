@@ -17,6 +17,6 @@ export function sharePrompt(o: { origin: string; projectId: string; mode: Mode; 
       ? 'Every change is saved in the project history and can be rolled back, so only change what the task needs.'
       : 'This password is read only.',
     '',
-    `(For humans) Project page: ${o.origin}/p/${o.projectId}`,
+    `(For humans) Project page: ${o.origin}/p/${o.projectId}#pw=${o.password}`,
   ].join('\n');
 }

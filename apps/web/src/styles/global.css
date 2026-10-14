@@ -81,6 +81,15 @@ dialog .seg button { flex: 1; justify-content: center; }
 .err { color: var(--danger); font-size: 0.8667rem; min-height: 1.2rem; margin-top: 0.5333rem; }
 .pw { display: flex; gap: 0.4rem; }
 .pw input { font-family: ui-monospace, monospace; font-size: 0.8667rem; }
+/* the share link, shown as the link it is: the URL and the password that opens it, side by side.
+   The Copy button sits BELOW the box, not inside it, so it cannot read as copying just the password. */
+.shlink { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 0.5333rem; overflow: hidden; background: var(--bg); }
+.shlink .sh-part { display: block; border: none; border-radius: 0; padding: 0.5333rem 0.8rem; font-family: ui-monospace, monospace; font-size: 0.8667rem; text-align: left; }
+.shlink .sh-part:hover { background: var(--hover); }
+.shlink #sh-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shlink #sh-pw { flex: none; border-left: 1px solid var(--border); }
+.shlink-actions { margin-top: 0.4rem; }
+.shlink-actions button { width: 100%; justify-content: center; }
 
 /* Landing / project list */
 main.page { max-width: 42.6667rem; margin: 0 auto; padding: 6.4rem 1.3333rem; }
@@ -273,6 +282,11 @@ button.danger-solid:disabled { opacity: .4; }
   dialog .actions button { flex: 1 1 auto; justify-content: center; }
   .pw { flex-wrap: wrap; }
   .pw input { flex: 1 1 100%; font-size: 16px; }
+  /* the share link wraps too: the URL gets its own row, the password and Copy share the next one */
+  .shlink { flex-wrap: wrap; }
+  .shlink #sh-url { flex: 1 1 100%; border-bottom: 1px solid var(--border); }
+  .shlink #sh-pw { flex: 1 1 auto; border-left: none; }
+  .shlink .sh-part { font-size: 16px; }
   .toast { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 
   main.page { padding: 3rem 1rem 2rem; }

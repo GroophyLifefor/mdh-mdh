@@ -3,21 +3,20 @@ import { expect, test, agent, passwordsOf, registerAndCreate, showHistory, stran
 const POLL = 20_000; // the page looks for other people's changes every 10 s
 
 test.describe('sharing and working together', () => {
-  test('Share shows a link, the password and a ready prompt for an AI, for both levels', async ({ page }) => {
+  test('Share shows one link that carries the password, and a ready prompt for an AI, for both levels', async ({ page }) => {
     const base = process.env.E2E_PUBLIC_URL!;         // PUBLIC_DOMAIN of the test server: not the address the browser uses
     const { id } = await registerAndCreate(page);
     expect(page.url().startsWith(base)).toBe(false);
     await page.getByRole('button', { name: 'Share' }).click();
-    await expect(page.locator('#sh-url')).toHaveValue(`${base}/p/${id}`);
-    const rw = await page.locator('#sh-pw').inputValue();
+    await expect(page.locator('#sh-url')).toHaveText(`${base}/p/${id}`);
+    const rw = (await page.locator('#sh-pw').textContent())!.replace(/^#pw=/, '');
     expect(rw).toMatch(/^rw_[A-Za-z0-9]{24}$/);
     const prompt = page.locator('#sh-prompt');
     await expect(prompt).toHaveValue(new RegExp(`Step 1\\. Read ${base}/llm\\.txt`));
     await expect(prompt).toHaveValue(new RegExp(`Authorization: Bearer ${rw}`));
-    for (const id of ['#sh-url', '#sh-prompt']) {                      // the boxes show ALL their text: nothing to scroll
-      const { scroll, client } = await page.locator(id).evaluate((e) => ({ scroll: e.scrollHeight, client: e.clientHeight }));
-      expect(scroll, `${id} needs no scrolling`).toBeLessThanOrEqual(client);
-    }
+    await expect(prompt).toHaveValue(new RegExp(`Project page: ${base}/p/${id}#pw=${rw}`));
+    const { scroll, client } = await page.locator('#sh-prompt').evaluate((e) => ({ scroll: e.scrollHeight, client: e.clientHeight }));
+    expect(scroll, '#sh-prompt needs no scrolling').toBeLessThanOrEqual(client);   // the box shows ALL its text
     expect((await page.locator('#share-dlg').boundingBox())!.width).toBeGreaterThan(800);   // wide on a desktop
     const box = (await page.locator('#share-dlg').boundingBox())!;      // the dialog fits the window, so its buttons can be reached
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -25,10 +24,58 @@ test.describe('sharing and working together', () => {
     await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeInViewport();
     expect(await prompt.inputValue()).not.toMatch(/[a-z,]\n[a-z]/);          // no hard line breaks in the middle of a sentence
     await page.getByRole('button', { name: 'Can view' }).click();
-    const ro = await page.locator('#sh-pw').inputValue();
+    const ro = (await page.locator('#sh-pw').textContent())!.replace(/^#pw=/, '');
     expect(ro).toMatch(/^ro_[A-Za-z0-9]{24}$/);
     await expect(prompt).toHaveValue(/This password is read only\./);
     await expect(page.locator('#sh-desc')).toContainText('Can’t change anything');
+  });
+
+  test('each part of the share link copies what it shows: the URL, the password alone, or the whole link', async ({ page }) => {
+    const base = process.env.E2E_PUBLIC_URL!;
+    const { id } = await registerAndCreate(page, 'Team notes');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    const clip = () => page.evaluate(() => navigator.clipboard.readText());
+    await page.getByRole('button', { name: 'Share', exact: true }).click();
+    await expect(page.locator('#sh-url')).toHaveText(`${base}/p/${id}`);     // the dialog is filled
+    const rw = (await page.locator('#sh-pw').textContent())!.replace(/^#pw=/, '');
+
+    await page.locator('#sh-url').click();                                  // the URL, without the password
+    await expect.poll(clip).toBe(`${base}/p/${id}`);
+    await page.locator('#sh-pw').click();                                   // the password alone, without the #pw=
+    await expect.poll(clip).toBe(rw);
+    await page.getByRole('button', { name: 'Copy link', exact: true }).click();   // the whole link, password included
+    await expect.poll(clip).toBe(`${base}/p/${id}#pw=${rw}`);
+    await expect(page.locator('#sh-copied')).toHaveText('Link copied — password included.');
+  });
+
+  test('a share link opens the project without the gate dialog and leaves no password in the address bar', async ({ page, browser }) => {
+    const { id } = await registerAndCreate(page, 'Shared notes');
+    const pw = await passwordsOf(page, id);
+
+    const { context, page: guest } = await stranger(browser);
+    const problems = watchProblems(guest);
+    await guest.goto(`/p/${id}#pw=${pw.ro}`);
+    await expect(guest.locator('#rights')).toHaveText('can view');               // in without the gate dialog
+    await expect(guest.locator('#proj-name')).toHaveText('Shared notes');
+    await expect(guest.locator('#gate-dlg')).toBeHidden();
+    expect(new URL(guest.url()).hash).toBe('');                                  // the password does not stay in the address bar
+    expect(problems).toEqual([]);
+    await context.close();
+  });
+
+  test('a share link whose password was replaced asks for the password instead', async ({ page, browser }) => {
+    const { id } = await registerAndCreate(page, 'Shared notes');
+    const old = await passwordsOf(page, id);
+    await page.evaluate(async (pid) => {                                         // the owner makes a new one
+      await fetch(`/api/projects/${pid}/passwords/ro/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    }, id);
+
+    const { context, page: guest } = await stranger(browser);
+    await guest.goto(`/p/${id}#pw=${old.ro}`);
+    await expect(guest.locator('#gate-dlg')).toBeVisible();
+    await expect(guest.locator('#gate-msg')).toHaveText('This link’s password no longer works. Enter the password you were given.');
+    await expect(guest.locator('#tree')).not.toContainText('readme.md');         // and nothing is shown behind the gate
+    await context.close();
   });
 
   test('a visitor must pass the gate; a view-only password gives a read-only page', async ({ page, browser }) => {
@@ -180,7 +227,7 @@ test.describe('sharing and working together', () => {
 
     await page.getByRole('button', { name: 'Share' }).click();
     await page.locator('#sh-new').click();
-    await expect.poll(() => page.locator('#sh-pw').inputValue()).not.toBe(rw);
+    await expect.poll(async () => (await page.locator('#sh-pw').textContent())!.replace(/^#pw=/, '')).not.toBe(rw);
     await page.locator('#sh-close').click();
 
     await expect(guest.locator('#gate-dlg')).toBeVisible({ timeout: POLL });
