@@ -35,6 +35,13 @@ describe('download', () => {
       expect(Number(res.headers['content-length'])).toBe(Buffer.byteLength(text));
       expect(res.headers['x-content-type-options']).toBe('nosniff');
     });
+    it('html is always a download, never a page of this site', async () => {
+      const w = await world(t);
+      await w.asOwner.create('p.html', 'file', '<script>1</script>');
+      const h = (await get(w.app, `/api/projects/${w.p.id}/download?path=p.html`, owner(w))).headers;
+      expect(h['content-type']).toBe('text/html; charset=utf-8');
+      expect(h['content-disposition']).toMatch(/^attachment/);
+    });
     it('yaml gets a yaml type', async () => {
       const w = await world(t);
       await w.asOwner.create('c.YAML', 'file', 'a: 1');

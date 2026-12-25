@@ -25,7 +25,7 @@ Testing is a separate document: [TESTING.md](TESTING.md).
 - **Autosave merging:** same actor + same file + previous change is an `edit` + within 10 minutes => update that change (`after`, `updated_at`) instead of adding a new one.
 - **Rollback** never destroys history. Target state = current state rewound with the `before` values of every later change. The diff against the current state is written as a new `rollback` change. Rolling back a rollback works.
 - **Conflicts:** saving sends `base_version`; a stale version gets 409.
-- **Limits:** 1 MB per file, 200 files per upload, 50 MB and 2000 nodes per project, path depth 20. Paths: no `..`, no empty segments, no control characters, NFC normalized; files must end in .md/.yml/.yaml.
+- **Limits:** 1 MB per file, 200 files per upload, 50 MB and 2000 nodes per project, path depth 20. Paths: no `..`, no empty segments, no control characters, NFC normalized; files must end in .md/.yml/.yaml/.html.
 - **Rate limit** (in-memory) on login and password attempts. Single process only; noted as a limit.
 - Cookie auth: SameSite=Lax + Origin check on mutating requests. Bearer requests are exempt.
 - `APP_SECRET` is required (min 32 chars) or the server refuses to start.
@@ -61,7 +61,7 @@ Testing is a separate document: [TESTING.md](TESTING.md).
 
 ## Decisions made while building (these refine the plan above)
 
-- **Folder names cannot end in .md/.yml/.yaml** (service check and a database constraint). A path is then always exactly one kind, which keeps history rows unambiguous.
+- **Folder names cannot end in .md/.yml/.yaml/.html** (service check and a database constraint). A path is then always exactly one kind, which keeps history rows unambiguous.
 - **Every folder has its own row** in `nodes`; missing folders are created on the way by create, move and upload.
 - **No access, or no such project, looks the same:** `401 password_required` on every endpoint that reads or changes a project. A valid password for another project is also `password_required`; a wrong or refreshed Bearer is `401 invalid_token`.
 - **The project NAME is public to anyone who knows the id; nothing else is** (decided by the owner). `GET /api/projects/:id/public` returns `{ name }` (404 for an unknown or malformed id, limited to 120 requests per minute per IP). So the existence of an id can be tested, which is acceptable because ids are uuidv7 (74 random bits). The name is used for link cards and the password gate.

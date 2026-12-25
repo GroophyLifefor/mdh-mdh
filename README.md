@@ -1,6 +1,6 @@
 # mdh-mdh
 
-Self-hosted workspaces for Markdown and YAML files. Projects hold folders and `.md` / `.yml` / `.yaml` files stored in PostgreSQL, with history and rollback, password-based sharing (read-only or edit) and a ready-made prompt that lets an AI agent work in a project through the API (`/llm.txt`).
+Self-hosted workspaces for Markdown, YAML and HTML files. Projects hold folders and `.md` / `.yml` / `.yaml` / `.html` files stored in PostgreSQL, with history and rollback, password-based sharing (read-only or edit) and a ready-made prompt that lets an AI agent work in a project through the API (`/llm.txt`).
 
 ## Run it (Docker)
 
@@ -61,6 +61,10 @@ pnpm typecheck && pnpm lint
 ```
 
 Plans and test strategy: [docs/PLAN.md](docs/PLAN.md), [docs/TESTING.md](docs/TESTING.md).
+
+## HTML files
+
+An `.html` file is previewed in an isolated frame. Everything must be in that one file: nothing is loaded from other files or addresses, pictures work as inline SVG or `data:` URLs. JavaScript is off until you press **JS off** in the bar, and it is off again the next time a file is opened. It cannot reach the project or your session. A `while` or `for (;;)` loop that runs for more than a second is stopped.
 
 ## Known limits
 

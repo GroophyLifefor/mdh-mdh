@@ -52,7 +52,7 @@ export async function collectDrop(snap: DropSnapshot, target: string): Promise<{
 export type Skipped = { type: number; folderName: number; big: number; binary: number; limit: number };
 
 /**
- * Reads the dropped files and keeps what the server will accept: .md/.yml/.yaml text files up to 1 MB, at most
+ * Reads the dropped files and keeps what the server will accept: .md/.yml/.yaml/.html text files up to 1 MB, at most
  * 200 of them, none inside a folder named like a file. Everything else is counted so the page can say what was left out.
  */
 export async function prepareUpload(items: UploadItem[], folders: string[]) {
@@ -75,10 +75,10 @@ export async function prepareUpload(items: UploadItem[], folders: string[]) {
   return { files, folders: folders.filter((f) => !isBadFolder(f)), skipped };
 }
 
-/** "3 not .md/.yml/.yaml, 1 over 1 MB" or '' when nothing was skipped. */
+/** "3 not .md/.yml/.yaml/.html, 1 over 1 MB" or '' when nothing was skipped. */
 export function describeSkipped(s: Skipped): string {
   const parts: string[] = [];
-  if (s.type) parts.push(`${s.type} not .md/.yml/.yaml`);
+  if (s.type) parts.push(`${s.type} not .md/.yml/.yaml/.html`);
   if (s.folderName) parts.push(`${s.folderName} inside a folder named like a file`);
   if (s.big) parts.push(`${s.big} over 1 MB`);
   if (s.binary) parts.push(`${s.binary} not text`);

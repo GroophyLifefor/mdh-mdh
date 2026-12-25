@@ -17,7 +17,7 @@ export function contentDisposition(filename: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
 }
 
-const mimeOf = (path: string) => (/\.md$/i.test(path) ? 'text/markdown; charset=utf-8' : 'text/yaml; charset=utf-8');
+const mimeOf = (path: string) => `text/${/\.md$/i.test(path) ? 'markdown' : /\.html$/i.test(path) ? 'html' : 'yaml'}; charset=utf-8`;
 
 type Row = { path: string; kind: 'dir' | 'file'; content: string; updated_at: Date };
 

@@ -125,7 +125,7 @@ test.describe('editing', () => {
     await page.locator('#new-file').click();
     await page.locator('#tree input').fill('notes.txt');
     await page.locator('#tree input').press('Enter');
-    await expect(page.locator('#tree .err')).toHaveText('Files must end in .md, .yml or .yaml');
+    await expect(page.locator('#tree .err')).toHaveText('Files must end in .md, .yml, .yaml or .html');
     await page.locator('#tree input').press('Escape');
     await page.locator('#new-folder').click();
     await page.locator('#tree input').fill('v1.md');

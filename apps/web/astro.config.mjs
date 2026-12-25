@@ -21,5 +21,5 @@ const api = process.env.API_URL ?? 'http://localhost:3000';
 
 export default defineConfig({
   output: 'static',
-  vite: { plugins: [projectPathRewrite], server: { proxy: { '/api': { target: api, xfwd: true } } } },
+  vite: { plugins: [projectPathRewrite], server: { proxy: { '/api': { target: api, xfwd: true }, '/html-frame': { target: api } } } },
 });

@@ -5,7 +5,10 @@ import express, { type Express } from 'express';
 import type { Ctx } from './context';
 import { publicName, countLookup as projectsCount } from './services/projects';
 import { CardCache, DEFAULT_CARD, projectCard, renderCard, type Card } from './services/og';
+import { mountHtmlFrame } from './html-frame';
 import { SAFE_HOST, SAFE_HOST_V6, fillPage, headTags } from './services/head';
+
+const scriptHash = (script: string) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
 
 /** sha256 of every inline <script> in the built pages, so the CSP can allow exactly those and no other inline script. */
 export function inlineScriptHashes(dir: string): string[] {
@@ -15,7 +18,7 @@ export function inlineScriptHashes(dir: string): string[] {
     if (!existsSync(path)) continue;
     const html = readFileSync(path, 'utf8');
     for (const m of html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
-      if (m[1]!.trim()) hashes.add(`'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
+      if (m[1]!.trim()) hashes.add(scriptHash(m[1]!));
     }
   }
   return [...hashes];
@@ -69,6 +72,7 @@ export function mountStatic(app: Express, dirInput: string, opts: { ctx: Ctx; pu
   };
 
   app.use('/_astro', express.static(join(dir, '_astro'), { immutable: true, maxAge: '1y', dotfiles: 'ignore', index: false }));
+  mountHtmlFrame(app, scriptHash);
   app.get('/llm.txt', (_req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.type('text/plain; charset=utf-8').sendFile(join(dir, 'llm.txt'));

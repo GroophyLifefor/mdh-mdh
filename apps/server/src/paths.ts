@@ -5,7 +5,7 @@ export const MAX_SEGMENT_LENGTH = 255;
 export const MAX_DEPTH = 20;
 export const MAX_FILE_BYTES = 1_000_000;
 
-export const isAllowedFile = (path: string) => /\.(md|yml|yaml)$/i.test(path);
+export const isAllowedFile = (path: string) => /\.(md|yml|yaml|html)$/i.test(path);
 export const parentOf = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 export const baseOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 export const isInside = (path: string, dir: string) => path.startsWith(dir + '/');
@@ -50,7 +50,7 @@ export function normalizePath(raw: unknown): string {
 /** Every folder in the path (and the path itself, for a folder) must not look like a file name. */
 function assertFolderNames(folders: string[]) {
   for (const folder of folders) {
-    if (isAllowedFile(baseOf(folder))) throw badRequest('invalid_path', `Folder names cannot end in .md, .yml or .yaml ("${baseOf(folder)}")`);
+    if (isAllowedFile(baseOf(folder))) throw badRequest('invalid_path', `Folder names cannot end in .md, .yml, .yaml or .html ("${baseOf(folder)}")`);
   }
 }
 
@@ -62,7 +62,7 @@ export function normalizeDirPath(raw: unknown): string {
 
 export function normalizeFilePath(raw: unknown): string {
   const path = normalizePath(raw);
-  if (!isAllowedFile(path)) throw badRequest('invalid_path', 'Files must end in .md, .yml or .yaml');
+  if (!isAllowedFile(path)) throw badRequest('invalid_path', 'Files must end in .md, .yml, .yaml or .html');
   assertFolderNames(ancestorsOf(path));
   return path;
 }

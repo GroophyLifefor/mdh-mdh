@@ -56,15 +56,15 @@ describe('normalizePath', () => {
 });
 
 describe('file and folder names', () => {
-  it('files must end in .md, .yml or .yaml in any case', () => {
-    for (const ok of ['a.md', 'a.MD', 'a.Yml', 'a.YAML', 'x/y.yaml']) expect(normalizeFilePath(ok)).toBe(ok);
-    for (const no of ['a.txt', 'a', 'a.md.exe', 'a.mdx', 'a.yml.bak', 'md', 'a.markdown']) expect(bad(() => normalizeFilePath(no)).message, no).toMatch(/\.md, \.yml or \.yaml/);
+  it('files must end in .md, .yml, .yaml or .html in any case', () => {
+    for (const ok of ['a.md', 'a.MD', 'a.Yml', 'a.YAML', 'x/y.yaml', 'page.html', 'P.HTML']) expect(normalizeFilePath(ok)).toBe(ok);
+    for (const no of ['a.txt', 'a', 'a.md.exe', 'a.mdx', 'a.yml.bak', 'md', 'a.markdown', 'a.htm', 'a.xhtml']) expect(bad(() => normalizeFilePath(no)).message, no).toMatch(/\.md, \.yml, \.yaml or \.html/);
     expect(isAllowedFile('.md')).toBe(true); // just an extension is still a valid (odd) name
   });
   it('folders must NOT look like files', () => {
     expect(normalizeDirPath('notes')).toBe('notes');
     expect(normalizeDirPath('v1.0')).toBe('v1.0');
-    for (const no of ['notes.md', 'a/b.yml', 'x.YAML']) expect(bad(() => normalizeDirPath(no)).message, no).toMatch(/Folder names/);
+    for (const no of ['notes.md', 'a/b.yml', 'x.YAML', 'x.html']) expect(bad(() => normalizeDirPath(no)).message, no).toMatch(/Folder names/);
   });
 });
 

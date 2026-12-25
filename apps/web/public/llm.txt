@@ -1,6 +1,6 @@
 # mdh-mdh: API guide for AI agents
 
-mdh-mdh is a place for markdown (.md) and yaml (.yml/.yaml) files, shared by password.
+mdh-mdh is a place for markdown (.md), yaml (.yml/.yaml) and html (.html) files, shared by password.
 You were given a password. It already identifies the project, so you can start right away.
 Base URL = the origin you were given (for example https://mdh.example.com). All endpoints are under /api.
 
@@ -59,7 +59,7 @@ size is in bytes. Folders have size 0. Every folder is listed, including empty o
 
 ### GET /api/projects/:id/download
 The same files as a download. No "path": the whole project as a .zip (empty folders included).
-"?path=notes/spec.md": that file exactly as stored, as an attachment (text/markdown or text/yaml).
+"?path=notes/spec.md": that file exactly as stored, as an attachment (text/markdown, text/yaml or text/html).
 "?path=notes": that folder as a .zip (it contains the folder itself, e.g. notes/spec.md). Needs only a read password.
 
 ### PUT /api/projects/:id/file
@@ -113,7 +113,9 @@ Restores the whole project to how it was right after change #seq. History is nev
 
 ## 4. Rules for files
 
-- Only .md, .yml and .yaml files (any letter case). Folder names must NOT end in .md, .yml or .yaml, also not when the folder is only part of a file path ("v1.md/a.md" is refused with invalid_path).
+- Only .md, .yml, .yaml and .html files (any letter case). Folder names must NOT end in .md, .yml, .yaml or .html, also not when the folder is only part of a file path ("v1.md/a.md" is refused with invalid_path).
+- An .html file must be complete in itself: CSS in <style>, JavaScript in <script>, pictures as inline SVG or data: URLs.
+  The preview loads nothing from other files or addresses, and JavaScript only runs after the person turns it on.
 - Text only (UTF-8, no NUL byte). Max 1 MB per file. Max 200 files per upload. Max 2000 files and folders and 50 MB per project.
 - Paths are relative, use / between folders, at most 20 levels. No "..", no empty parts, no backslashes,
   no control or invisible characters, no leading or trailing spaces in a name. Unicode is stored in its composed form (NFC).
