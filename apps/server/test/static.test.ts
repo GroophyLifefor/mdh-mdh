@@ -79,6 +79,26 @@ describe('website and headers', () => {
     expect(res.headers['content-type']).toMatch(/text\/plain/);
   });
 
+  describe('/html-frame (the preview of .html files)', () => {
+    const policy = async (path: string) => (await request(app).get(path)).headers['content-security-policy']!;
+    it('has an origin of its own, loads nothing, and only this site may show it', async () => {
+      for (const path of ['/html-frame', '/html-frame?js=1']) {
+        const csp = await policy(path);
+        for (const part of ['sandbox allow-scripts allow-forms;', "default-src 'none'", "form-action 'none'", "base-uri 'none'", "frame-ancestors 'self'"]) expect(csp, path).toContain(part);
+        expect(csp, path).not.toContain('allow-same-origin');
+        expect(csp, path).not.toMatch(/https?:|unsafe-eval|\*/);
+      }
+      expect((await request(app).get('/html-frame')).headers['x-frame-options']).toBeUndefined();
+    });
+    it('runs only its own script until scripts are asked for', async () => {
+      const body = (await request(app).get('/html-frame')).text;
+      const own = /<script>([\s\S]*)<\/script>/.exec(body)![1]!;
+      expect(await policy('/html-frame')).toContain(`script-src ${hash(own)};`);
+      for (const path of ['/html-frame', '/html-frame?js=0', '/html-frame?js=1&js=1']) expect(await policy(path), path).not.toMatch(/script-src[^;]*unsafe-inline/);
+      expect(await policy('/html-frame?js=1')).toContain("script-src 'unsafe-inline';");
+    });
+  });
+
   describe('Content-Security-Policy', () => {
     it('allows exactly the inline script that is in the pages, and no other inline script', async () => {
       const csp = (await request(app).get('/')).headers['content-security-policy']!;

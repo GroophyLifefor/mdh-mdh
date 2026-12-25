@@ -76,18 +76,18 @@ describe('schema', () => {
   });
 
   describe('nodes', () => {
-    it('accepts .md, .yml, .yaml files (any case) and dirs', async () => {
+    it('accepts .md, .yml, .yaml, .html files (any case) and dirs', async () => {
       const p = await project(await user('nd1'));
-      for (const path of ['a.md', 'b/c.YML', 'd.yaml', 'Notes.MD']) await q("INSERT INTO nodes (project_id, path, kind, content) VALUES ($1, $2, 'file', 'x')", [p, path]);
+      for (const path of ['a.md', 'b/c.YML', 'd.yaml', 'Notes.MD', 'page.html']) await q("INSERT INTO nodes (project_id, path, kind, content) VALUES ($1, $2, 'file', 'x')", [p, path]);
       await q("INSERT INTO nodes (project_id, path, kind) VALUES ($1, 'folder', 'dir')", [p]);
     });
     it('rejects other file types', async () => {
       const p = await project(await user('nd2'));
-      for (const path of ['a.txt', 'b.md.exe', 'c', 'd.mdx']) await expect(q("INSERT INTO nodes (project_id, path, kind) VALUES ($1, $2, 'file')", [p, path]), path).rejects.toThrow(/nodes_file_extension/);
+      for (const path of ['a.txt', 'b.md.exe', 'c', 'd.mdx', 'e.htm']) await expect(q("INSERT INTO nodes (project_id, path, kind) VALUES ($1, $2, 'file')", [p, path]), path).rejects.toThrow(/nodes_file_extension/);
     });
     it('rejects a folder named like a file', async () => {
       const p = await project(await user('nd2b'));
-      for (const path of ['notes.md', 'a/b.YML', 'x.yaml']) await expect(q("INSERT INTO nodes (project_id, path, kind) VALUES ($1, $2, 'dir')", [p, path]), path).rejects.toThrow(/nodes_dir_not_file_name/);
+      for (const path of ['notes.md', 'a/b.YML', 'x.yaml', 'x.html']) await expect(q("INSERT INTO nodes (project_id, path, kind) VALUES ($1, $2, 'dir')", [p, path]), path).rejects.toThrow(/nodes_dir_not_file_name/);
       await q("INSERT INTO nodes (project_id, path, kind) VALUES ($1, 'notes.d', 'dir')", [p]);
     });
     it('rejects a directory with content', async () => {

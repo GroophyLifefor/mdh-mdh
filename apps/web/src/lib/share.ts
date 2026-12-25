@@ -3,7 +3,7 @@ import type { Mode } from './types';
 /** The text a person pastes to an AI agent. Step by step, because agents follow steps. One line per paragraph: the box wraps it to its own width. */
 export function sharePrompt(o: { origin: string; projectId: string; mode: Mode; password: string }): string {
   return [
-    'You have access to an mdh-mdh project: a folder of markdown (.md) and yaml (.yml/.yaml) files.',
+    'You have access to an mdh-mdh project: a folder of .md, .yml, .yaml and .html files.',
     '',
     `Step 1. Read ${o.origin}/llm.txt`,
     'It explains everything this token can do: check your permission level, read files, edit files, upload files and folders, and use the history.',

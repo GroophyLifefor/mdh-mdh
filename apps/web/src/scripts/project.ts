@@ -9,6 +9,7 @@ import { Autosave, type SaveState } from '../lib/autosave';
 import { explain, lostAccess } from '../lib/errors';
 import { timeAgo } from '../lib/format';
 import { mergeHistory } from '../lib/history';
+import { HtmlPreview } from '../lib/htmlpreview';
 import { hydrateIcons, icon } from '../lib/icons';
 import { renderMarkdownLines, renderMarkdownShowingImages } from '../lib/markdown';
 import { buildAnchors, lineToTop, topToLine, type Anchor } from '../lib/scrollsync';
@@ -16,7 +17,7 @@ import { richDiff } from '../lib/richdiff';
 import { renderMermaid } from '../lib/mermaid';
 import { countChanges, diffLines, withContext } from '../lib/diff';
 import { buildRows, orderedPaths, parentsOf, summarize, type ChangedFile } from '../lib/difftree';
-import { join, nameError, parentOf } from '../lib/paths';
+import { join, kindOf, nameError, parentOf } from '../lib/paths';
 import { $, copy, esc, initProfile, toast, toggleTheme } from '../lib/shared';
 import { sharePrompt } from '../lib/share';
 import { siteUrl } from '../lib/site';
@@ -442,7 +443,16 @@ async function uploadCollected(items: Parameters<typeof prepareUpload>[0], folde
 }
 
 // ---------- editor ----------
-const isYaml = (p: string) => /\.ya?ml$/i.test(p);
+const isYaml = (p: string) => kindOf(p) === 'yaml';
+const isHtml = (p: string) => kindOf(p) === 'html';
+const LANGUAGE = { md: () => markdown(), yaml: () => yamlLang(), html: () => [] };      // html is edited as plain text
+
+let runScripts = false;            // the JavaScript of the open .html file: off until the person turns it on, for this file only
+let scriptsStopped = false;
+const htmlPreview = new HtmlPreview($('preview'), {
+  onStopped: (stopped) => { scriptsStopped = stopped; updateStatus(); },
+  onLink: () => toast('Links to other pages do not open in the preview.'),
+});
 
 async function flushAutosave() {
   await autosave?.flush();
@@ -473,6 +483,7 @@ function closeEditor() {
   discardEditor();
   view?.destroy(); view = null;
   current = null;
+  htmlPreview.clear();
   syncUrl();
   hideNotice();
   renderTree();
@@ -488,6 +499,7 @@ async function openFile(path: string, opts: { force?: boolean } = {}) {
     await flushAutosave();
     const f = await files.read(projectId, path);
     discardEditor();
+    if (path !== current) { runScripts = scriptsStopped = false; htmlPreview.clear(); $('preview').innerHTML = ''; }
     current = path;
     syncUrl();
     currentVersion = f.version;
@@ -535,7 +547,7 @@ function mountEditor(path: string, content: string) {
       extensions: [
         basicSetup,
         mdhHighlight,
-        isYaml(path) ? yamlLang() : markdown(),
+        LANGUAGE[kindOf(path)](),
         EditorView.lineWrapping,
         EditorView.editable.of(canWrite()),
         EditorState.readOnly.of(!canWrite()),
@@ -560,24 +572,31 @@ function mountEditor(path: string, content: string) {
 const effectiveMode = () => (isMobile() && mdMode === 'split' ? 'edit' : mdMode);
 
 function applyMode() {
-  const md = current !== null && !isYaml(current);
+  const md = current !== null && !isYaml(current);           // markdown and html have a preview
   const mode = effectiveMode();
   $('editor').classList.toggle('split', md && mode === 'split');
   $('cm').classList.toggle('hidden', md && mode === 'preview');
   $('preview').classList.toggle('hidden', !md || mode === 'edit');
+  $('preview').classList.toggle('page', current !== null && isHtml(current));
+  if (current !== null && isHtml(current)) renderPreview();      // it is only drawn while it can be seen
   if (md && mode === 'split') requestAnimationFrame(syncPreviewToEditor);
 }
 window.addEventListener('resize', () => syncPreviewToEditor());
 
 function renderPreview() {
   if (current === null || isYaml(current) || !view) return;
+  if (isHtml(current)) {
+    if (effectiveMode() === 'edit') htmlPreview.clear();
+    else htmlPreview.render(view.state.doc.toString(), runScripts);
+    return;
+  }
   $('preview').innerHTML = renderMarkdownLines(view.state.doc.toString());
   renderMermaid($('preview'));
   syncPreviewToEditor();                                     // the new text may be taller or shorter: keep both where they were
 }
 
 // ---------- the editor and the preview scroll together (split mode) ----------
-const isSplit = () => $('editor').classList.contains('split');
+const isSplit = () => $('editor').classList.contains('split') && current !== null && !isHtml(current);      // an html page has no source lines to follow
 let scrollExpect: { el: HTMLElement; top: number; at: number } | null = null;
 
 /** Scrolls `el` to `top` (kept inside its range) and remembers it, so the scroll event this causes is not answered with another scroll. */
@@ -645,6 +664,16 @@ function renderBar() {
   const bar = $('bar');
   if (current === null) { bar.innerHTML = '<span class="muted">No file open</span>'; return; }
   bar.innerHTML = `<span class="name">${esc(current)}</span><span class="spacer"></span><span id="status" class="status"></span>`;
+  if (isHtml(current)) {
+    const b = document.createElement('button');
+    b.id = 'run-js';
+    b.className = 'outline';
+    b.textContent = runScripts ? 'JS on' : 'JS off';
+    b.title = runScripts ? 'Stop running the JavaScript of this file' : 'Run the JavaScript of this file in the preview';
+    b.setAttribute('aria-pressed', String(runScripts));
+    b.onclick = () => { runScripts = !runScripts; renderPreview(); renderBar(); };
+    bar.appendChild(b);
+  }
   if (!isYaml(current)) {
     const grp = document.createElement('div');
     grp.className = 'seg';
@@ -666,6 +695,7 @@ function updateStatus() {
   if (!el || current === null) return;
   const parts: string[] = [];
   if (isYaml(current)) parts.push(yamlStatus());
+  if (scriptsStopped && isHtml(current)) parts.push('<span class="warn">JS stopped: a loop ran over 1 second</span>');
   if (!canWrite()) parts.push('<span class="muted">read only</span>');
   else if (saveState === 'pending' || saveState === 'saving') parts.push('<span class="muted">Saving…</span>');
   else if (saveState === 'saved') parts.push('<span class="muted">Saved</span>');

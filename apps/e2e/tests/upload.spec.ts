@@ -27,7 +27,7 @@ test.describe('uploading by drag and drop', () => {
       { name: 'a.md', text: '# A' }, { name: 'b.yml', text: 'k: v' }, { name: 'pic.png', bytes: [137, 80, 78, 71] },
       { name: 'binary.md', bytes: [104, 0, 105] }, { name: 'notes.txt', text: 'x' },
     ], 'docs');
-    await expect(page.locator('#toast')).toHaveText('Uploaded 2 files. Skipped: 2 not .md/.yml/.yaml, 1 not text.');
+    await expect(page.locator('#toast')).toHaveText('Uploaded 2 files. Skipped: 2 not .md/.yml/.yaml/.html, 1 not text.');
     await expect(treeItem(page, 'docs/a.md')).toBeVisible();
     await expect(treeItem(page, 'docs/b.yml')).toBeVisible();
     await expect(page.locator('#history .change').first()).toContainText('uploaded 2 files');   // ONE history entry for the lot

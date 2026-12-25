@@ -28,14 +28,15 @@ describe('nameError', () => {
     ['dot', '.', false, 'That name is not allowed.'],
     ['dotdot', '..', false, 'That name is not allowed.'],
     ['too long', 'a'.repeat(256), false, 'That name is too long.'],
-    ['file without extension', 'notes', true, 'Files must end in .md, .yml or .yaml'],
-    ['txt file', 'notes.txt', true, 'Files must end in .md, .yml or .yaml'],
-    ['folder like a file', 'notes.md', false, "Folder names can't end in .md, .yml or .yaml"],
-    ['folder like a yaml', 'x.YAML', false, "Folder names can't end in .md, .yml or .yaml"],
+    ['file without extension', 'notes', true, 'Files must end in .md, .yml, .yaml or .html'],
+    ['txt file', 'notes.txt', true, 'Files must end in .md, .yml, .yaml or .html'],
+    ['folder like a file', 'notes.md', false, "Folder names can't end in .md, .yml, .yaml or .html"],
+    ['folder like a page', 'x.html', false, "Folder names can't end in .md, .yml, .yaml or .html"],
+    ['folder like a yaml', 'x.YAML', false, "Folder names can't end in .md, .yml, .yaml or .html"],
   ])('%s', (_n, name, isFile, message) => {
     expect(nameError(name, isFile)).toBe(message);
   });
-  it.each([['a.md', true], ['A.YML', true], ['x.yaml', true], ['notes', false], ['v1.0', false], ['Türkçe klasör', false], ['a'.repeat(255), false]])('accepts %s', (name, isFile) => {
+  it.each([['a.md', true], ['page.HTML', true], ['A.YML', true], ['x.yaml', true], ['notes', false], ['v1.0', false], ['Türkçe klasör', false], ['a'.repeat(255), false]])('accepts %s', (name, isFile) => {
     expect(nameError(name, isFile)).toBe('');
   });
 });

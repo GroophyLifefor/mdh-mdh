@@ -266,7 +266,7 @@ test.describe('on a phone', () => {
       { name: 'data.yml', mimeType: 'text/yaml', buffer: Buffer.from('a: 1') },
       { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) },
     ]);
-    await expect(page.locator('#toast')).toHaveText('Uploaded 2 files. Skipped: 1 not .md/.yml/.yaml.');
+    await expect(page.locator('#toast')).toHaveText('Uploaded 2 files. Skipped: 1 not .md/.yml/.yaml/.html.');
     await expect(treeItem(page, 'from-phone.md')).toBeVisible();
     await expect(treeItem(page, 'data.yml')).toBeVisible();
   });

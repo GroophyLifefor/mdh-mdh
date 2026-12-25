@@ -1,6 +1,9 @@
 // Path helpers and the quick checks that give instant feedback while typing a name.
 // The server checks everything again; this is only so people see the problem before they press Enter.
-export const OK_EXT = /\.(md|yml|yaml)$/i;
+export const OK_EXT = /\.(md|yml|yaml|html)$/i;
+
+/** How a file is edited and shown. */
+export const kindOf = (p: string): 'md' | 'yaml' | 'html' => (/\.html$/i.test(p) ? 'html' : /\.ya?ml$/i.test(p) ? 'yaml' : 'md');
 
 export const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
 export const baseOf = (p: string) => p.slice(p.lastIndexOf('/') + 1);
@@ -21,7 +24,7 @@ export function nameError(name: string, isFile: boolean): string {
   if (name !== name.trim()) return 'Names cannot start or end with a space.';
   if (name === '.' || name === '..') return 'That name is not allowed.';
   if (name.length > 255) return 'That name is too long.';
-  if (isFile && !OK_EXT.test(name)) return 'Files must end in .md, .yml or .yaml';
-  if (!isFile && OK_EXT.test(name)) return "Folder names can't end in .md, .yml or .yaml";
+  if (isFile && !OK_EXT.test(name)) return 'Files must end in .md, .yml, .yaml or .html';
+  if (!isFile && OK_EXT.test(name)) return "Folder names can't end in .md, .yml, .yaml or .html";
   return '';
 }

@@ -121,7 +121,7 @@ describe('prepareUpload', () => {
 describe('describeSkipped', () => {
   it('names every reason with its number', () => {
     expect(describeSkipped({ type: 3, folderName: 1, big: 2, binary: 1, limit: 4 })).toBe(
-      '3 not .md/.yml/.yaml, 1 inside a folder named like a file, 2 over 1 MB, 1 not text, 4 over the 200 file limit',
+      '3 not .md/.yml/.yaml/.html, 1 inside a folder named like a file, 2 over 1 MB, 1 not text, 4 over the 200 file limit',
     );
     expect(describeSkipped({ type: 0, folderName: 0, big: 0, binary: 0, limit: 0 })).toBe('');
   });
